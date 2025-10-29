@@ -1,0 +1,408 @@
+---
+import Layout from '../layouts/Layout.astro';
+import 'flatpickr/dist/flatpickr.min.css';
+---
+
+<Layout title="CRA Interest Calculator">
+    <style>
+        .flatpickr-calendar {
+            background: #1f2937;
+            border: 1px solid #374151;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+        }
+        .flatpickr-months {
+            background: #1f2937;
+            border-bottom: 1px solid #374151;
+        }
+        .flatpickr-current-month {
+            color: #ffffff;
+        }
+        .flatpickr-month {
+            color: #ffffff;
+        }
+        .flatpickr-weekdays {
+            background: #1f2937;
+        }
+        .flatpickr-weekday {
+            color: #9ca3af;
+        }
+        .flatpickr-day {
+            color: #ffffff;
+            border-radius: 0.25rem;
+        }
+        .flatpickr-day:hover {
+            background: #374151;
+            border-color: #374151;
+        }
+        .flatpickr-day.selected {
+            background: #f67280;
+            border-color: #f67280;
+            color: #101828;
+        }
+        .flatpickr-day.today {
+            border-color: #f67280;
+        }
+        .flatpickr-day.disabled {
+            color: #4b5563;
+        }
+        .flatpickr-monthDropdown-months,
+        .numInputWrapper input {
+            background: #1f2937;
+            color: #ffffff;
+            border: 1px solid #374151;
+        }
+        .flatpickr-monthDropdown-months:hover,
+        .numInputWrapper:hover {
+            background: #374151;
+        }
+        .flatpickr-prev-month:hover svg,
+        .flatpickr-next-month:hover svg {
+            fill: #f67280;
+        }
+        .flatpickr-prev-month svg,
+        .flatpickr-next-month svg {
+            fill: #ffffff;
+        }
+    </style>
+    <div class="max-w-2xl mx-auto">
+        <h1 class="mb-6">CRA Interest Calculator</h1>
+        
+        <div class="card mb-6">
+            <form id="calculator-form" class="space-y-4">
+                <div>
+                    <label for="debt-amount" class="block mb-2 font-medium">Debt Amount ($)</label>
+                    <input 
+                        type="number" 
+                        id="debt-amount" 
+                        name="debt-amount"
+                        step="0.01"
+                        min="0"
+                        required
+                        class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="10000.00"
+                    />
+                </div>
+
+                <div>
+                    <label for="due-date" class="block mb-2 font-medium">Amount Owing Start Date</label>
+                    <input 
+                        type="text" 
+                        id="due-date" 
+                        name="due-date"
+                        required
+                        readonly
+                        placeholder="Select start date"
+                        class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white cursor-pointer"
+                    />
+                </div>
+
+                <div>
+                    <label for="payment-date" class="block mb-2 font-medium">Payment Date</label>
+                    <input 
+                        type="text" 
+                        id="payment-date" 
+                        name="payment-date"
+                        required
+                        readonly
+                        placeholder="Select payment date"
+                        class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white cursor-pointer"
+                    />
+                </div>
+
+                <button 
+                    type="submit" 
+                    class="btn btn-lg w-full"
+                >
+                    Calculate Interest
+                </button>
+            </form>
+        </div>
+
+        <div id="results" class="hidden">
+            <div class="card">
+                <h2 class="text-xl font-bold mb-4">Calculation Results</h2>
+                <div class="space-y-2">
+                    <div class="flex justify-between">
+                        <span class="font-medium">Principal Amount:</span>
+                        <span id="result-principal" class="font-mono"></span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="font-medium">Number of Days:</span>
+                        <span id="result-days" class="font-mono"></span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="font-medium">Average Interest Rate:</span>
+                        <span id="result-rate" class="font-mono"></span>
+                    </div>
+                    <div class="flex justify-between border-t pt-2 mt-2">
+                        <span class="font-bold text-lg">Total Interest Owing:</span>
+                        <span id="result-interest" class="font-mono font-bold text-lg text-red-600"></span>
+                    </div>
+                    <div class="flex justify-between border-t pt-2">
+                        <span class="font-bold text-lg">Total Amount Owing:</span>
+                        <span id="result-total" class="font-mono font-bold text-lg"></span>
+                    </div>
+                </div>
+                
+                <div id="rate-breakdown" class="mt-6 pt-6 border-t">
+                    <h3 class="font-bold mb-3">Rate Period Breakdown</h3>
+                    <div id="rate-periods" class="space-y-2 text-sm"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-8 text-sm text-gray-600">
+            <h3 class="font-bold mb-2">About CRA Prescribed Rates</h3>
+            <p class="mb-2">
+                The Canada Revenue Agency (CRA) sets prescribed interest rates quarterly. 
+                This calculator uses historical rates to compute compound daily interest on overdue tax debts.
+            </p>
+            <p>
+                Interest is calculated from the day after the initial due date until the payment date, 
+                compounding daily at the applicable prescribed rate for each period.
+            </p>
+        </div>
+    </div>
+</Layout>
+
+<script>
+    import flatpickr from 'flatpickr';
+
+    flatpickr("#due-date", {
+        dateFormat: "Y-m-d",
+        altInput: true,
+        altFormat: "F j, Y",
+        minDate: "2001-01-01",
+        maxDate: "today",
+        defaultDate: null,
+        allowInput: false
+    });
+
+    flatpickr("#payment-date", {
+        dateFormat: "Y-m-d",
+        altInput: true,
+        altFormat: "F j, Y",
+        minDate: "2001-01-01",
+        maxDate: "2030-12-31",
+        defaultDate: null,
+        allowInput: false
+    });
+
+    interface RatePeriod {
+        startDate: Date;
+        endDate: Date;
+        rate: number;
+    }
+
+    const craRates: RatePeriod[] = [
+        { startDate: new Date('2025-10-01'), endDate: new Date('2025-12-31'), rate: 0.07 },
+        { startDate: new Date('2025-07-01'), endDate: new Date('2025-09-30'), rate: 0.07 },
+        { startDate: new Date('2025-04-01'), endDate: new Date('2025-06-30'), rate: 0.08 },
+        { startDate: new Date('2025-01-01'), endDate: new Date('2025-03-31'), rate: 0.08 },
+        { startDate: new Date('2024-10-01'), endDate: new Date('2024-12-31'), rate: 0.09 },
+        { startDate: new Date('2024-07-01'), endDate: new Date('2024-09-30'), rate: 0.09 },
+        { startDate: new Date('2024-04-01'), endDate: new Date('2024-06-30'), rate: 0.10 },
+        { startDate: new Date('2024-01-01'), endDate: new Date('2024-03-31'), rate: 0.10 },
+        { startDate: new Date('2023-10-01'), endDate: new Date('2023-12-31'), rate: 0.09 },
+        { startDate: new Date('2023-07-01'), endDate: new Date('2023-09-30'), rate: 0.09 },
+        { startDate: new Date('2023-04-01'), endDate: new Date('2023-06-30'), rate: 0.09 },
+        { startDate: new Date('2023-01-01'), endDate: new Date('2023-03-31'), rate: 0.08 },
+        { startDate: new Date('2022-10-01'), endDate: new Date('2022-12-31'), rate: 0.07 },
+        { startDate: new Date('2022-07-01'), endDate: new Date('2022-09-30'), rate: 0.06 },
+        { startDate: new Date('2022-04-01'), endDate: new Date('2022-06-30'), rate: 0.05 },
+        { startDate: new Date('2022-01-01'), endDate: new Date('2022-03-31'), rate: 0.05 },
+        { startDate: new Date('2021-10-01'), endDate: new Date('2021-12-31'), rate: 0.05 },
+        { startDate: new Date('2021-07-01'), endDate: new Date('2021-09-30'), rate: 0.05 },
+        { startDate: new Date('2021-04-01'), endDate: new Date('2021-06-30'), rate: 0.05 },
+        { startDate: new Date('2021-01-01'), endDate: new Date('2021-03-31'), rate: 0.05 },
+        { startDate: new Date('2020-10-01'), endDate: new Date('2020-12-31'), rate: 0.05 },
+        { startDate: new Date('2020-07-01'), endDate: new Date('2020-09-30'), rate: 0.05 },
+        { startDate: new Date('2020-04-01'), endDate: new Date('2020-06-30'), rate: 0.06 },
+        { startDate: new Date('2020-01-01'), endDate: new Date('2020-03-31'), rate: 0.06 },
+        { startDate: new Date('2019-10-01'), endDate: new Date('2019-12-31'), rate: 0.06 },
+        { startDate: new Date('2019-07-01'), endDate: new Date('2019-09-30'), rate: 0.06 },
+        { startDate: new Date('2019-04-01'), endDate: new Date('2019-06-30'), rate: 0.06 },
+        { startDate: new Date('2019-01-01'), endDate: new Date('2019-03-31'), rate: 0.06 },
+        { startDate: new Date('2018-10-01'), endDate: new Date('2018-12-31'), rate: 0.06 },
+        { startDate: new Date('2018-07-01'), endDate: new Date('2018-09-30'), rate: 0.06 },
+        { startDate: new Date('2018-04-01'), endDate: new Date('2018-06-30'), rate: 0.06 },
+        { startDate: new Date('2018-01-01'), endDate: new Date('2018-03-31'), rate: 0.05 },
+        { startDate: new Date('2017-10-01'), endDate: new Date('2017-12-31'), rate: 0.05 },
+        { startDate: new Date('2017-07-01'), endDate: new Date('2017-09-30'), rate: 0.05 },
+        { startDate: new Date('2017-04-01'), endDate: new Date('2017-06-30'), rate: 0.05 },
+        { startDate: new Date('2017-01-01'), endDate: new Date('2017-03-31'), rate: 0.05 },
+        { startDate: new Date('2016-10-01'), endDate: new Date('2016-12-31'), rate: 0.05 },
+        { startDate: new Date('2016-07-01'), endDate: new Date('2016-09-30'), rate: 0.05 },
+        { startDate: new Date('2016-04-01'), endDate: new Date('2016-06-30'), rate: 0.05 },
+        { startDate: new Date('2016-01-01'), endDate: new Date('2016-03-31'), rate: 0.05 },
+        { startDate: new Date('2015-10-01'), endDate: new Date('2015-12-31'), rate: 0.05 },
+        { startDate: new Date('2015-07-01'), endDate: new Date('2015-09-30'), rate: 0.05 },
+        { startDate: new Date('2015-04-01'), endDate: new Date('2015-06-30'), rate: 0.05 },
+        { startDate: new Date('2015-01-01'), endDate: new Date('2015-03-31'), rate: 0.05 },
+        { startDate: new Date('2014-10-01'), endDate: new Date('2014-12-31'), rate: 0.05 },
+        { startDate: new Date('2014-07-01'), endDate: new Date('2014-09-30'), rate: 0.05 },
+        { startDate: new Date('2014-04-01'), endDate: new Date('2014-06-30'), rate: 0.05 },
+        { startDate: new Date('2014-01-01'), endDate: new Date('2014-03-31'), rate: 0.05 },
+        { startDate: new Date('2013-10-01'), endDate: new Date('2013-12-31'), rate: 0.06 },
+        { startDate: new Date('2013-07-01'), endDate: new Date('2013-09-30'), rate: 0.05 },
+        { startDate: new Date('2013-04-01'), endDate: new Date('2013-06-30'), rate: 0.05 },
+        { startDate: new Date('2013-01-01'), endDate: new Date('2013-03-31'), rate: 0.05 },
+        { startDate: new Date('2012-10-01'), endDate: new Date('2012-12-31'), rate: 0.05 },
+        { startDate: new Date('2012-07-01'), endDate: new Date('2012-09-30'), rate: 0.05 },
+        { startDate: new Date('2012-04-01'), endDate: new Date('2012-06-30'), rate: 0.05 },
+        { startDate: new Date('2012-01-01'), endDate: new Date('2012-03-31'), rate: 0.05 },
+        { startDate: new Date('2011-10-01'), endDate: new Date('2011-12-31'), rate: 0.05 },
+        { startDate: new Date('2011-07-01'), endDate: new Date('2011-09-30'), rate: 0.05 },
+        { startDate: new Date('2011-04-01'), endDate: new Date('2011-06-30'), rate: 0.05 },
+        { startDate: new Date('2011-01-01'), endDate: new Date('2011-03-31'), rate: 0.05 },
+        { startDate: new Date('2010-10-01'), endDate: new Date('2010-12-31'), rate: 0.05 },
+        { startDate: new Date('2010-07-01'), endDate: new Date('2010-09-30'), rate: 0.05 },
+        { startDate: new Date('2010-04-01'), endDate: new Date('2010-06-30'), rate: 0.05 },
+        { startDate: new Date('2010-01-01'), endDate: new Date('2010-03-31'), rate: 0.05 },
+        { startDate: new Date('2009-10-01'), endDate: new Date('2009-12-31'), rate: 0.05 },
+        { startDate: new Date('2009-07-01'), endDate: new Date('2009-09-30'), rate: 0.05 },
+        { startDate: new Date('2009-04-01'), endDate: new Date('2009-06-30'), rate: 0.05 },
+        { startDate: new Date('2009-01-01'), endDate: new Date('2009-03-31'), rate: 0.06 },
+        { startDate: new Date('2008-10-01'), endDate: new Date('2008-12-31'), rate: 0.07 },
+        { startDate: new Date('2008-07-01'), endDate: new Date('2008-09-30'), rate: 0.07 },
+        { startDate: new Date('2008-04-01'), endDate: new Date('2008-06-30'), rate: 0.08 },
+        { startDate: new Date('2008-01-01'), endDate: new Date('2008-03-31'), rate: 0.08 },
+        { startDate: new Date('2007-10-01'), endDate: new Date('2007-12-31'), rate: 0.09 },
+        { startDate: new Date('2007-07-01'), endDate: new Date('2007-09-30'), rate: 0.09 },
+        { startDate: new Date('2007-04-01'), endDate: new Date('2007-06-30'), rate: 0.09 },
+        { startDate: new Date('2007-01-01'), endDate: new Date('2007-03-31'), rate: 0.09 },
+        { startDate: new Date('2006-10-01'), endDate: new Date('2006-12-31'), rate: 0.09 },
+        { startDate: new Date('2006-07-01'), endDate: new Date('2006-09-30'), rate: 0.08 },
+        { startDate: new Date('2006-04-01'), endDate: new Date('2006-06-30'), rate: 0.08 },
+        { startDate: new Date('2006-01-01'), endDate: new Date('2006-03-31'), rate: 0.07 },
+        { startDate: new Date('2005-10-01'), endDate: new Date('2005-12-31'), rate: 0.07 },
+        { startDate: new Date('2005-07-01'), endDate: new Date('2005-09-30'), rate: 0.07 },
+        { startDate: new Date('2005-04-01'), endDate: new Date('2005-06-30'), rate: 0.07 },
+        { startDate: new Date('2005-01-01'), endDate: new Date('2005-03-31'), rate: 0.07 },
+        { startDate: new Date('2004-10-01'), endDate: new Date('2004-12-31'), rate: 0.07 },
+        { startDate: new Date('2004-07-01'), endDate: new Date('2004-09-30'), rate: 0.06 },
+        { startDate: new Date('2004-04-01'), endDate: new Date('2004-06-30'), rate: 0.07 },
+        { startDate: new Date('2004-01-01'), endDate: new Date('2004-03-31'), rate: 0.07 },
+        { startDate: new Date('2003-10-01'), endDate: new Date('2003-12-31'), rate: 0.07 },
+        { startDate: new Date('2003-07-01'), endDate: new Date('2003-09-30'), rate: 0.08 },
+        { startDate: new Date('2003-04-01'), endDate: new Date('2003-06-30'), rate: 0.07 },
+        { startDate: new Date('2003-01-01'), endDate: new Date('2003-03-31'), rate: 0.07 },
+        { startDate: new Date('2002-10-01'), endDate: new Date('2002-12-31'), rate: 0.07 },
+        { startDate: new Date('2002-07-01'), endDate: new Date('2002-09-30'), rate: 0.07 },
+        { startDate: new Date('2002-04-01'), endDate: new Date('2002-06-30'), rate: 0.06 },
+        { startDate: new Date('2002-01-01'), endDate: new Date('2002-03-31'), rate: 0.07 },
+        { startDate: new Date('2001-10-01'), endDate: new Date('2001-12-31'), rate: 0.09 },
+        { startDate: new Date('2001-07-01'), endDate: new Date('2001-09-30'), rate: 0.09 },
+        { startDate: new Date('2001-04-01'), endDate: new Date('2001-06-30'), rate: 0.10 },
+        { startDate: new Date('2001-01-01'), endDate: new Date('2001-03-31'), rate: 0.10 },
+    ];
+
+    function getRateForDate(date: Date): number {
+        for (const period of craRates) {
+            if (date >= period.startDate && date <= period.endDate) {
+                return period.rate;
+            }
+        }
+        return 0.05;
+    }
+
+    function calculateInterest(principal: number, dueDate: Date, paymentDate: Date) {
+        const startDate = new Date(dueDate);
+        startDate.setDate(startDate.getDate() + 1);
+        
+        if (paymentDate <= dueDate) {
+            return {
+                totalInterest: 0,
+                totalAmount: principal,
+                days: 0,
+                averageRate: 0,
+                periods: []
+            };
+        }
+
+        let currentDate = new Date(startDate);
+        let balance = principal;
+        const periods: Array<{startDate: string, endDate: string, days: number, rate: number, interest: number}> = [];
+        let totalDays = 0;
+
+        while (currentDate <= paymentDate) {
+            const rate = getRateForDate(currentDate);
+            const dailyRate = rate / 365;
+            
+            let periodEnd = new Date(currentDate);
+            for (const ratePeriod of craRates) {
+                if (currentDate >= ratePeriod.startDate && currentDate <= ratePeriod.endDate) {
+                    periodEnd = new Date(Math.min(ratePeriod.endDate.getTime(), paymentDate.getTime()));
+                    break;
+                }
+            }
+
+            const daysInPeriod = Math.floor((periodEnd.getTime() - currentDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+            const interestForPeriod = balance * dailyRate * daysInPeriod;
+            
+            periods.push({
+                startDate: currentDate.toISOString().split('T')[0],
+                endDate: periodEnd.toISOString().split('T')[0],
+                days: daysInPeriod,
+                rate: rate,
+                interest: interestForPeriod
+            });
+
+            balance += interestForPeriod;
+            totalDays += daysInPeriod;
+            
+            currentDate = new Date(periodEnd);
+            currentDate.setDate(currentDate.getDate() + 1);
+        }
+
+        const totalInterest = balance - principal;
+        const averageRate = periods.reduce((sum, p) => sum + p.rate * p.days, 0) / totalDays;
+
+        return {
+            totalInterest,
+            totalAmount: balance,
+            days: totalDays,
+            averageRate,
+            periods
+        };
+    }
+
+    const form = document.getElementById('calculator-form') as HTMLFormElement;
+    const results = document.getElementById('results') as HTMLElement;
+
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const debtAmount = parseFloat((document.getElementById('debt-amount') as HTMLInputElement).value);
+        const dueDateInput = (document.getElementById('due-date') as HTMLInputElement).value;
+        const paymentDateInput = (document.getElementById('payment-date') as HTMLInputElement).value;
+
+        if (!dueDateInput || !paymentDateInput) {
+            alert('Please select both dates');
+            return;
+        }
+
+        const dueDate = new Date(dueDateInput);
+        const paymentDate = new Date(paymentDateInput);
+
+        const calculation = calculateInterest(debtAmount, dueDate, paymentDate);
+
+        (document.getElementById('result-principal') as HTMLElement).textContent = `$${debtAmount.toFixed(2)}`;
+        (document.getElementById('result-days') as HTMLElement).textContent = calculation.days.toString();
+        (document.getElementById('result-rate') as HTMLElement).textContent = `${(calculation.averageRate * 100).toFixed(2)}%`;
+        (document.getElementById('result-interest') as HTMLElement).textContent = `$${calculation.totalInterest.toFixed(2)}`;
+        (document.getElementById('result-total') as HTMLElement).textContent = `$${calculation.totalAmount.toFixed(2)}`;
+
+        const periodsContainer = document.getElementById('rate-periods') as HTMLElement;
+        periodsContainer.innerHTML = calculation.periods.map(p => `
+            <div class="flex justify-between py-1 border-b">
+                <span>${p.startDate} to ${p.endDate} (${p.days} days)</span>
+                <span>${(p.rate * 100).toFixed(0)}% - $${p.interest.toFixed(2)}</span>
+            </div>
+        `).join('');
+
+        results.classList.remove('hidden');
+        results.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+</script>
